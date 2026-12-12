@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MonoChat — ミニマルチャット</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #ffffff;
+      --bg-subtle: #f8f9fa;
+      --bg-hover: #f1f3f5;
+      --bg-active: #eef0f3;
+      --ink-primary: #111111;
+      --ink-secondary: #52525b;
+      --ink-muted: #8b8d97;
+      --border-hairline: #e5e7eb;
+      --accent: #111111;
+      --accent-hover: #27272a;
+      --danger: #dc2626;
+      --font-sans: "Plus Jakarta Sans", "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      --font-mono: "JetBrains Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--ink-primary);
+      outline-offset: 2px;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    /* Auth Screen */
+    .auth-shell {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: var(--bg-canvas);
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 32px;
+      background: var(--bg-canvas);
+    }
+
+    .brand-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .brand-sub {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin-bottom: 24px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 3px;
+      margin-bottom: 20px;
+    }
+
+    .segmented button {
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: 6px;
+      color: var(--ink-secondary);
+      transition: background 160ms ease, color 160ms ease;
+    }
+
+    .segmented button.active {
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      margin-bottom: 6px;
+    }
+
+    .input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      background: var(--bg-canvas);
+      transition: border-color 160ms ease;
+    }
+
+    .input:focus {
+      outline: none;
+      border-color: var(--ink-primary);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 10px 16px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 13px;
+      transition: background 160ms ease, opacity 160ms ease;
+    }
+
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-secondary {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background 150ms ease;
+    }
+
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-subtle); }
+
+    .error-banner {
+      margin-bottom: 16px;
+      padding: 10px 12px;
+      border: 1px solid #fecaca;
+      background: #fef2f2;
+      color: var(--danger);
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    /* App Workspace */
+    .workspace {
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      background: var(--bg-canvas);
+      overflow: hidden;
+    }
+
+    .sidebar {
+      border-right: 1px solid var(--border-hairline);
+      background: var(--bg-subtle);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      min-width: 0;
+    }
+
+    .sidebar-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .sidebar-brand {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+    }
+
+    .nav-tab {
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 150ms ease, color 150ms ease;
+    }
+
+    .nav-tab.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .sidebar-actions {
+      padding: 12px 16px 8px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .sidebar-search {
+      flex: 1;
+      padding: 7px 10px;
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      background: var(--bg-canvas);
+      font-size: 13px;
+    }
+
+    .sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .room-item {
+      width: 100%;
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: background 140ms ease;
+    }
+
+    .room-item:hover { background: var(--bg-hover); }
+    .room-item.active { background: var(--bg-canvas); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
+
+    .room-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .room-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .room-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .room-name {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .room-time {
+      font-size: 11px;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    .room-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .room-preview {
+      font-size: 12px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .unread-count {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      flex-shrink: 0;
+    }
+
+    .sidebar-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .user-summary {
+      min-width: 0;
+    }
+
+    .user-summary-name {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-summary-handle {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* Main Panel */
+    .main-pane {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      min-width: 0;
+      background: var(--bg-canvas);
+    }
+
+    .chat-header {
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 61px;
+    }
+
+    .chat-header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .back-btn {
+      display: none;
+      padding: 6px 10px;
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .chat-title {
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chat-subtitle {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .messages-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px 24px;
+      color: var(--ink-muted);
+    }
+
+    .empty-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      margin-bottom: 6px;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 72%;
+    }
+
+    .msg-row.mine {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .msg-row.theirs {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .msg-sender {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .msg-bubble {
+      padding: 10px 14px;
+      border-radius: 12px;
+      word-break: break-word;
+      white-space: pre-wrap;
+      line-height: 1.55;
+    }
+
+    .msg-row.mine .msg-bubble {
+      background: var(--accent);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg-row.theirs .msg-bubble {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-hairline);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-attachment-img {
+      display: block;
+      max-width: 280px;
+      max-height: 240px;
+      border-radius: 8px;
+      margin-top: 6px;
+      cursor: zoom-in;
+      border: 1px solid var(--border-hairline);
+      object-fit: cover;
+    }
+
+    .msg-attachment-file {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 12px;
+      border: 1px solid rgba(128, 128, 128, 0.25);
+    }
+
+    .msg-meta {
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .read-btn {
+      font-size: 11px;
+      color: var(--ink-secondary);
+      font-weight: 500;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .composer {
+      padding: 14px 24px;
+      border-top: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+    }
+
+    .pending-file-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      font-size: 12px;
+    }
+
+    .composer-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .composer-textarea {
+      flex: 1;
+      resize: none;
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 10px 12px;
+      max-height: 120px;
+      min-height: 42px;
+      line-height: 1.5;
+    }
+
+    .composer-textarea:focus {
+      outline: none;
+      border-color: var(--ink-primary);
+    }
+
+    .composer-send {
+      padding: 10px 18px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 13px;
+      white-space: nowrap;
+      height: 42px;
+    }
+
+    .composer-send:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Friends Panel */
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      padding: 10px 8px 4px;
+    }
+
+    .friend-row {
+      padding: 10px 10px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: background 140ms ease;
+    }
+
+    .friend-row:hover { background: var(--bg-hover); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 17, 17, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 24px;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .check-row:hover { background: var(--bg-subtle); }
+
+    /* Responsive Mobile */
+    @media (max-width: 768px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .workspace.mobile-chat-open .sidebar {
+        display: none;
+      }
+      .workspace:not(.mobile-chat-open) .main-pane {
+        display: none;
+      }
+      .back-btn {
+        display: inline-block;
+      }
+      .msg-row {
+        max-width: 86%;
+      }
+      .chat-header, .messages-scroll, .composer {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 認証画面 -->
+  <div id="auth-screen" class="auth-shell">
+    <div class="auth-card">
+      <div class="brand-title">MonoChat</div>
+      <div class="brand-sub">白とゴシック体のシンプルなチャットワークスペース</div>
+
+      <div class="segmented" role="tablist">
+        <button id="tab-login" class="active" type="button" onclick="switchAuthMode('login')">ログイン</button>
+        <button id="tab-register" type="button" onclick="switchAuthMode('register')">新規登録</button>
+      </div>
+
+      <div id="auth-error" class="error-banner hidden"></div>
+
+      <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+        <div class="field">
+          <label for="auth-handle">ユーザーID（半角英数字・_）</label>
+          <input id="auth-handle" class="input" type="text" placeholder="example_user" required autocomplete="username" />
+        </div>
+        <div id="field-display-name" class="field hidden">
+          <label for="auth-display-name">表示名</label>
+          <input id="auth-display-name" class="input" type="text" placeholder="山田 太郎" />
+        </div>
+        <div class="field">
+          <label for="auth-password">パスワード（6文字以上）</label>
+          <input id="auth-password" class="input" type="password" placeholder="••••••" required autocomplete="current-password" />
+        </div>
+        <button id="auth-submit-btn" class="btn-primary" type="submit">ログイン</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- メインワークスペース -->
+  <div id="app-screen" class="workspace hidden">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-brand">MonoChat</div>
+        <button class="btn-secondary" type="button" onclick="openGroupModal()">グループ作成</button>
+      </div>
+
+      <div class="nav-tabs">
+        <button id="nav-chats" class="nav-tab active" type="button" onclick="switchSidebarTab('chats')">トーク</button>
+        <button id="nav-friends" class="nav-tab" type="button" onclick="switchSidebarTab('friends')">友達 <span id="friend-req-count" class="tabular"></span></button>
+      </div>
+
+      <div id="chats-pane" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+        <div class="sidebar-actions">
+          <input id="room-filter-input" class="sidebar-search" type="search" placeholder="トークを検索" oninput="renderRoomList()" />
+        </div>
+        <div id="room-list" class="sidebar-scroll"></div>
+      </div>
+
+      <div id="friends-pane" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+        <div class="sidebar-actions">
+          <input id="user-search-input" class="sidebar-search" type="search" placeholder="IDまたは名前でユーザー検索" oninput="debouncedUserSearch()" />
+        </div>
+        <div id="friends-scroll" class="sidebar-scroll"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-summary">
+          <div id="me-name" class="user-summary-name"></div>
+          <div id="me-handle" class="user-summary-handle mono"></div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn-secondary" type="button" onclick="openProfileModal()">設定</button>
+          <button class="btn-secondary" type="button" onclick="handleLogout()">ログアウト</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-pane">
+      <div id="chat-empty-view" class="empty-state">
+        <div class="empty-title">トークを選択してください</div>
+        <div style="font-size:13px;">左側のリストからDMまたはグループチャットを開くか、友達タブから新しいトークを始められます。</div>
+      </div>
+
+      <div id="chat-active-view" class="hidden" style="display:flex;flex-direction:column;height:100%;min-height:0;">
+        <header class="chat-header">
+          <div class="chat-header-left">
+            <button class="back-btn" type="button" onclick="closeMobileChat()">戻る</button>
+            <div style="min-width:0;">
+              <div id="active-room-title" class="chat-title"></div>
+              <div id="active-room-sub" class="chat-subtitle tabular"></div>
+            </div>
+          </div>
+          <div id="active-room-actions" style="display:flex;gap:8px;flex-shrink:0;"></div>
+        </header>
+
+        <div id="messages-list" class="messages-scroll"></div>
+
+        <form class="composer" onsubmit="handleSendMessage(event)">
+          <div id="pending-file-bar" class="pending-file-bar hidden">
+            <span id="pending-file-label"></span>
+            <button type="button" class="btn-secondary" onclick="clearPendingAttachment()">取り消し</button>
+          </div>
+          <div id="chat-error-bar" class="error-banner hidden"></div>
+          <div class="composer-row">
+            <input id="file-input" type="file" class="hidden" onchange="handleFileSelected(event)" />
+            <button id="attach-btn" class="btn-secondary" type="button" style="height:42px;" onclick="document.getElementById('file-input').click()">ファイル添付</button>
+            <textarea id="message-input" class="composer-textarea" placeholder="メッセージを入力" onkeydown="handleComposerKeydown(event)"></textarea>
+            <button id="send-btn" class="composer-send" type="submit">送信</button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <!-- グループ作成モーダル -->
+  <div id="group-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeGroupModal()">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title">グループチャットを作成</div>
+        <button class="btn-secondary" type="button" onclick="closeGroupModal()">閉じる</button>
+      </div>
+      <div id="group-modal-error" class="error-banner hidden"></div>
+      <div class="field">
+        <label for="group-name-input">グループ名</label>
+        <input id="group-name-input" class="input" type="text" placeholder="プロジェクト連絡" maxlength="40" />
+      </div>
+      <div class="field">
+        <label>招待する友達を選択</label>
+        <div id="group-friend-checklist" style="max-height:220px;overflow-y:auto;border:1px solid var(--border-hairline);border-radius:8px;padding:6px;"></div>
+      </div>
+      <button class="btn-primary" type="button" onclick="submitCreateGroup()">グループを作成</button>
+    </div>
+  </div>
+
+  <!-- グループメンバー・詳細モーダル -->
+  <div id="members-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeMembersModal()">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title">グループメンバー</div>
+        <button class="btn-secondary" type="button" onclick="closeMembersModal()">閉じる</button>
+      </div>
+      <div id="members-modal-list" style="margin-bottom:16px;"></div>
+      <div id="members-invite-section" class="field">
+        <label>友達を追加招待</label>
+        <div id="members-invite-list" style="max-height:160px;overflow-y:auto;border:1px solid var(--border-hairline);border-radius:8px;padding:6px;"></div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button id="members-add-btn" class="btn-primary" type="button" onclick="submitAddMembers()">メンバーを追加</button>
+        <button class="btn-secondary" style="color:var(--danger);" type="button" onclick="submitLeaveGroup()">退出する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- プロフィール設定モーダル -->
+  <div id="profile-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeProfileModal()">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title">アカウント設定</div>
+        <button class="btn-secondary" type="button" onclick="closeProfileModal()">閉じる</button>
+      </div>
+      <div class="field">
+        <label for="profile-display-name">表示名</label>
+        <input id="profile-display-name" class="input" type="text" maxlength="30" />
+      </div>
+      <button class="btn-primary" type="button" onclick="submitProfileUpdate()">保存</button>
+    </div>
+  </div>
+
+  <!-- 既読詳細モーダル -->
+  <div id="readby-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeReadByModal()">
+    <div class="modal-panel" style="max-width:360px;">
+      <div class="modal-header">
+        <div class="modal-title">既読メンバー</div>
+        <button class="btn-secondary" type="button" onclick="closeReadByModal()">閉じる</button>
+      </div>
+      <div id="readby-list"></div>
+    </div>
+  </div>
+
+  <!-- 画像ライトボックス -->
+  <div id="lightbox-modal" class="modal-backdrop hidden" onclick="this.classList.add('hidden')">
+    <img id="lightbox-img" src="" alt="拡大画像" style="max-width:92vw;max-height:90vh;border-radius:8px;background:#fff;" />
+  </div>
+
+  <script>
+    var state = {
+      authMode: 'login',
+      token: null,
+      me: null,
+      rooms: [],
+      messages: [],
+      friendsData: { friends: [], incomingRequests: [], outgoingRequests: [] },
+      searchResults: [],
+      activeRoomId: null,
+      sidebarTab: 'chats',
+      pendingAttachment: null,
+      uploading: false,
+      pollTimer: null,
+      searchTimer: null,
+    };
+
+    function gasCall(fnName) {
+      var args = Array.prototype.slice.call(arguments, 1);
+      return new Promise(function (resolve, reject) {
+        var runner = google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(function (err) {
+            reject(new Error(err && err.message ? err.message : String(err)));
+          });
+        runner[fnName].apply(runner, args);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatTime(iso) {
+      if (!iso) return '';
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return '0 B';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    /* ---------------- 認証 ---------------- */
+    function switchAuthMode(mode) {
+      state.authMode = mode;
+      document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+      document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+      document.getElementById('field-display-name').classList.toggle('hidden', mode !== 'register');
+      document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'ログイン' : 'アカウントを作成';
+      hideAuthError();
+    }
+
+    function showAuthError(msg) {
+      var el = document.getElementById('auth-error');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function hideAuthError() {
+      document.getElementById('auth-error').classList.add('hidden');
+    }
+
+    function handleAuthSubmit(e) {
+      e.preventDefault();
+      hideAuthError();
+      var handle = document.getElementById('auth-handle').value.trim();
+      var password = document.getElementById('auth-password').value;
+      var displayName = document.getElementById('auth-display-name').value.trim();
+      var btn = document.getElementById('auth-submit-btn');
+      btn.disabled = true;
+
+      var promise = state.authMode === 'login'
+        ? gasCall('loginAccount', handle, password)
+        : gasCall('registerAccount', handle, displayName, password);
+
+      promise
+        .then(function (res) {
+          state.token = res.token;
+          state.me = res.user;
+          try { sessionStorage.setItem('monochat_gas_token', res.token); } catch (_) {}
+          enterWorkspace();
+        })
+        .catch(function (err) {
+          showAuthError(err.message);
+        })
+        .finally(function () {
+          btn.disabled = false;
+        });
+    }
+
+    function handleLogout() {
+      stopPolling();
+      var tok = state.token;
+      state.token = null;
+      state.me = null;
+      state.activeRoomId = null;
+      try { sessionStorage.removeItem('monochat_gas_token'); } catch (_) {}
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+      if (tok) gasCall('logoutAccount', tok).catch(function () {});
+    }
+
+    function enterWorkspace() {
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('hidden');
+      renderMe();
+      syncNow(true);
+      startPolling();
+    }
+
+    function renderMe() {
+      if (!state.me) return;
+      document.getElementById('me-name').textContent = state.me.displayName;
+      document.getElementById('me-handle').textContent = '@' + state.me.handle;
+    }
+
+    /* ---------------- 同期 & ポーリング ---------------- */
+    function startPolling() {
+      stopPolling();
+      state.pollTimer = setInterval(function () {
+        syncNow(true);
+      }, 4000);
+    }
+
+    function stopPolling() {
+      if (state.pollTimer) {
+        clearInterval(state.pollTimer);
+        state.pollTimer = null;
+      }
+    }
+
+    function syncNow(markRead) {
+      if (!state.token) return Promise.resolve();
+      return gasCall('syncWorkspace', state.token, state.activeRoomId, !!markRead)
+        .then(function (data) {
+          state.me = data.me;
+          state.rooms = data.rooms || [];
+          state.messages = data.messages || [];
+          state.friendsData = data.friendsData || { friends: [], incomingRequests: [], outgoingRequests: [] };
+          renderMe();
+          renderRoomList();
+          renderFriendsPane();
+          renderActiveRoom();
+        })
+        .catch(function (err) {
+          if (err.message.indexOf('ログイン') !== -1) {
+            handleLogout();
+          }
+        });
+    }
+
+    /* ---------------- サイドバー & トーク一覧 ---------------- */
+    function switchSidebarTab(tab) {
+      state.sidebarTab = tab;
+      document.getElementById('nav-chats').classList.toggle('active', tab === 'chats');
+      document.getElementById('nav-friends').classList.toggle('active', tab === 'friends');
+      document.getElementById('chats-pane').classList.toggle('hidden', tab !== 'chats');
+      document.getElementById('friends-pane').classList.toggle('hidden', tab !== 'friends');
+      if (tab === 'friends') {
+        performUserSearch();
+      }
+    }
+
+    function renderRoomList() {
+      var container = document.getElementById('room-list');
+      var filter = (document.getElementById('room-filter-input').value || '').trim().toLowerCase();
+      var rooms = state.rooms.filter(function (r) {
+        return !filter || r.name.toLowerCase().indexOf(filter) !== -1;
+      });
+
+      if (rooms.length === 0) {
+        container.innerHTML = '<div style="padding:24px 12px;text-align:center;color:var(--ink-muted);font-size:12px;">トークがまだありません</div>';
+        return;
+      }
+
+      container.innerHTML = rooms
+        .map(function (r) {
+          var isActive = r.roomId === state.activeRoomId;
+          var initial = r.name ? r.name.slice(0, 1) : '#';
+          var unread = r.unreadCount > 0 ? '<span class="unread-count tabular">' + r.unreadCount + '</span>' : '';
+          var kindLabel = r.type === 'group' ? 'グループ · ' : '';
+          return (
+            '<button type="button" class="room-item ' + (isActive ? 'active' : '') + '" onclick="selectRoom(\'' + escapeHtml(r.roomId) + '\')">' +
+              '<div class="room-avatar">' + escapeHtml(initial) + '</div>' +
+              '<div class="room-meta">' +
+                '<div class="room-top">' +
+                  '<span class="room-name">' + escapeHtml(r.name) + '</span>' +
+                  '<span class="room-time tabular">' + escapeHtml(formatTime(r.lastMessageAt)) + '</span>' +
+                '</div>' +
+                '<div class="room-bottom">' +
+                  '<span class="room-preview">' + escapeHtml(kindLabel + (r.lastMessageText || 'メッセージはまだありません')) + '</span>' +
+                  unread +
+                '</div>' +
+              '</div>' +
+            '</button>'
+          );
+        })
+        .join('');
+    }
+
+    function selectRoom(roomId) {
+      state.activeRoomId = roomId;
+      document.getElementById('app-screen').classList.add('mobile-chat-open');
+      renderRoomList();
+      syncNow(true);
+    }
+
+    function closeMobileChat() {
+      document.getElementById('app-screen').classList.remove('mobile-chat-open');
+    }
+
+    /* ---------------- 友達機能 ---------------- */
+    function debouncedUserSearch() {
+      clearTimeout(state.searchTimer);
+      state.searchTimer = setTimeout(performUserSearch, 250);
+    }
+
+    function performUserSearch() {
+      if (!state.token) return;
+      var q = document.getElementById('user-search-input').value.trim();
+      gasCall('searchUsers', state.token, q).then(function (results) {
+        state.searchResults = results || [];
+        renderFriendsPane();
+      });
+    }
+
+    function renderFriendsPane() {
+      var reqCount = (state.friendsData.incomingRequests || []).length;
+      document.getElementById('friend-req-count').textContent = reqCount > 0 ? '(' + reqCount + ')' : '';
+
+      var container = document.getElementById('friends-scroll');
+      var html = '';
+
+      if (reqCount > 0) {
+        html += '<div class="section-label">届いている友達申請</div>';
+        html += state.friendsData.incomingRequests
+          .map(function (req) {
+            return (
+              '<div class="friend-row">' +
+                '<div style="min-width:0;">' +
+                  '<div style="font-weight:600;font-size:13px;">' + escapeHtml(req.user.displayName) + '</div>' +
+                  '<div class="mono" style="font-size:11px;color:var(--ink-muted);">@' + escapeHtml(req.user.handle) + '</div>' +
+                '</div>' +
+                '<div style="display:flex;gap:6px;">' +
+                  '<button type="button" class="btn-secondary" onclick="respondRequest(\'' + escapeHtml(req.requestId) + '\', true)">承認</button>' +
+                  '<button type="button" class="btn-secondary" onclick="respondRequest(\'' + escapeHtml(req.requestId) + '\', false)">辞退</button>' +
+                '</div>' +
+              '</div>'
+            );
+          })
+          .join('');
+      }
+
+      html += '<div class="section-label">友達 (' + state.friendsData.friends.length + ')</div>';
+      if (state.friendsData.friends.length === 0) {
+        html += '<div style="padding:10px 12px;font-size:12px;color:var(--ink-muted);">下の検索から友達を追加できます</div>';
+      } else {
+        html += state.friendsData.friends
+          .map(function (f) {
+            return (
+              '<div class="friend-row">' +
+                '<div style="min-width:0;">' +
+                  '<div style="font-weight:600;font-size:13px;">' + escapeHtml(f.displayName) + '</div>' +
+                  '<div class="mono" style="font-size:11px;color:var(--ink-muted);">@' + escapeHtml(f.handle) + '</div>' +
+                '</div>' +
+                '<button type="button" class="btn-secondary" onclick="startDm(\'' + escapeHtml(f.userId) + '\')">DM</button>' +
+              '</div>'
+            );
+          })
+          .join('');
+      }
+
+      if (state.searchResults.length > 0) {
+        html += '<div class="section-label">ユーザー検索結果</div>';
+        html += state.searchResults
+          .map(function (u) {
+            var actionHtml = '';
+            if (u.relationStatus === 'accepted') {
+              actionHtml = '<button type="button" class="btn-secondary" onclick="startDm(\'' + escapeHtml(u.userId) + '\')">DM</button>';
+            } else if (u.relationStatus === 'pending_sent') {
+              actionHtml = '<span style="font-size:11px;color:var(--ink-muted);">申請済み</span>';
+            } else if (u.relationStatus === 'pending_received') {
+              actionHtml = '<button type="button" class="btn-secondary" onclick="respondRequest(\'' + escapeHtml(u.requestId) + '\', true)">承認</button>';
+            } else {
+              actionHtml = '<button type="button" class="btn-secondary" onclick="sendRequest(\'' + escapeHtml(u.userId) + '\')">申請する</button>';
+            }
+            return (
+              '<div class="friend-row">' +
+                '<div style="min-width:0;">' +
+                  '<div style="font-weight:600;font-size:13px;">' + escapeHtml(u.displayName) + '</div>' +
+                  '<div class="mono" style="font-size:11px;color:var(--ink-muted);">@' + escapeHtml(u.handle) + '</div>' +
+                '</div>' +
+                actionHtml +
+              '</div>'
+            );
+          })
+          .join('');
+      }
+
+      container.innerHTML = html;
+    }
+
+    function sendRequest(targetUserId) {
+      gasCall('sendFriendRequest', state.token, targetUserId).then(function () {
+        performUserSearch();
+        syncNow(false);
+      });
+    }
+
+    function respondRequest(requestId, accept) {
+      gasCall('respondFriendRequest', state.token, requestId, accept).then(function () {
+        performUserSearch();
+        syncNow(false);
+      });
+    }
+
+    function startDm(friendUserId) {
+      gasCall('openOrCreateDm', state.token, friendUserId).then(function (res) {
+        switchSidebarTab('chats');
+        selectRoom(res.roomId);
+      });
+    }
+
+    /* ---------------- チャット表示 & 既読 ---------------- */
+    function renderActiveRoom() {
+      var room = state.rooms.filter(function (r) {
+        return r.roomId === state.activeRoomId;
+      })[0];
+
+      var emptyView = document.getElementById('chat-empty-view');
+      var activeView = document.getElementById('chat-active-view');
+
+      if (!room) {
+        emptyView.classList.remove('hidden');
+        activeView.classList.add('hidden');
+        return;
+      }
+
+      emptyView.classList.add('hidden');
+      activeView.classList.remove('hidden');
+
+      document.getElementById('active-room-title').textContent = room.name;
+      document.getElementById('active-room-sub').textContent =
+        room.type === 'group' ? 'グループ · ' + room.members.length + '人のメンバー' : 'ダイレクトメッセージ';
+
+      var actionsEl = document.getElementById('active-room-actions');
+      actionsEl.innerHTML =
+        room.type === 'group'
+          ? '<button type="button" class="btn-secondary" onclick="openMembersModal()">メンバー管理</button>'
+          : '';
+
+      var listEl = document.getElementById('messages-list');
+      var wasNearBottom = listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight < 100;
+
+      if (state.messages.length === 0) {
+        listEl.innerHTML = '<div class="empty-state"><div style="font-size:13px;">まだメッセージがありません。最初のメッセージを送信しましょう。</div></div>';
+        return;
+      }
+
+      listEl.innerHTML = state.messages
+        .map(function (m) {
+          var isMine = m.senderId === state.me.userId;
+          var otherReaders = (m.readBy || []).filter(function (r) {
+            return r.userId !== m.senderId;
+          });
+
+          var readHtml = '';
+          if (isMine && otherReaders.length > 0) {
+            if (room.type === 'dm') {
+              readHtml = '<span title="' + escapeHtml(formatTime(otherReaders[0].readAt)) + '">既読</span>';
+            } else {
+              readHtml = '<button type="button" class="read-btn tabular" onclick="openReadByModal(\'' + escapeHtml(m.messageId) + '\')">既読 ' + otherReaders.length + '</button>';
+            }
+          }
+
+          var attachmentHtml = '';
+          if (m.attachment && m.attachment.url) {
+            var isImage = (m.attachment.mime || '').indexOf('image/') === 0;
+            if (isImage) {
+              attachmentHtml =
+                '<img class="msg-attachment-img" src="' + escapeHtml(m.attachment.url) + '" alt="' + escapeHtml(m.attachment.name) + '" onclick="openLightbox(\'' + escapeHtml(m.attachment.url) + '\')" />';
+            } else {
+              attachmentHtml =
+                '<a class="msg-attachment-file" href="' + escapeHtml(m.attachment.url) + '" target="_blank" rel="noopener noreferrer">' +
+                  '<span>' + escapeHtml(m.attachment.name) + '</span>' +
+                  '<span class="tabular" style="opacity:0.7;">' + escapeHtml(formatBytes(m.attachment.size)) + '</span>' +
+                '</a>';
+            }
+          }
+
+          var textHtml = m.text ? '<div>' + escapeHtml(m.text) + '</div>' : '';
+
+          return (
+            '<div class="msg-row ' + (isMine ? 'mine' : 'theirs') + '">' +
+              (!isMine ? '<div class="msg-sender">' + escapeHtml(m.senderName) + '</div>' : '') +
+              '<div class="msg-bubble">' + textHtml + attachmentHtml + '</div>' +
+              '<div class="msg-meta tabular">' +
+                readHtml +
+                '<span>' + escapeHtml(formatTime(m.createdAt)) + '</span>' +
+              '</div>' +
+            '</div>'
+          );
+        })
+        .join('');
+
+      if (wasNearBottom) {
+        listEl.scrollTop = listEl.scrollHeight;
+      }
+    }
+
+    function openLightbox(url) {
+      document.getElementById('lightbox-img').src = url;
+      document.getElementById('lightbox-modal').classList.remove('hidden');
+    }
+
+    function openReadByModal(messageId) {
+      var msg = state.messages.filter(function (m) {
+        return m.messageId === messageId;
+      })[0];
+      if (!msg) return;
+      var readers = (msg.readBy || []).filter(function (r) {
+        return r.userId !== msg.senderId;
+      });
+      document.getElementById('readby-list').innerHTML = readers
+        .map(function (r) {
+          return (
+            '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border-hairline);">' +
+              '<span>' + escapeHtml(r.displayName) + '</span>' +
+              '<span class="tabular" style="color:var(--ink-muted);font-size:12px;">' + escapeHtml(formatTime(r.readAt)) + '</span>' +
+            '</div>'
+          );
+        })
+        .join('');
+      document.getElementById('readby-modal').classList.remove('hidden');
+    }
+
+    function closeReadByModal() {
+      document.getElementById('readby-modal').classList.add('hidden');
+    }
+
+    /* ---------------- メッセージ送信 & Catboxアップロード ---------------- */
+    function handleFileSelected(e) {
+      var file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      if (file.size > 25 * 1024 * 1024) {
+        showChatError('25MB以下のファイルを選択してください。');
+        return;
+      }
+
+      hideChatError();
+      state.uploading = true;
+      var attachBtn = document.getElementById('attach-btn');
+      attachBtn.disabled = true;
+      attachBtn.textContent = 'アップロード中...';
+
+      var reader = new FileReader();
+      reader.onload = function () {
+        gasCall('uploadFileToCatbox', state.token, file.name, file.type || 'application/octet-stream', String(reader.result))
+          .then(function (uploaded) {
+            state.pendingAttachment = uploaded;
+            document.getElementById('pending-file-label').textContent = uploaded.name + ' · ' + formatBytes(uploaded.size);
+            document.getElementById('pending-file-bar').classList.remove('hidden');
+          })
+          .catch(function (err) {
+            showChatError(err.message);
+          })
+          .finally(function () {
+            state.uploading = false;
+            attachBtn.disabled = false;
+            attachBtn.textContent = 'ファイル添付';
+          });
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPendingAttachment() {
+      state.pendingAttachment = null;
+      document.getElementById('pending-file-bar').classList.add('hidden');
+    }
+
+    function showChatError(msg) {
+      var el = document.getElementById('chat-error-bar');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function hideChatError() {
+      document.getElementById('chat-error-bar').classList.add('hidden');
+    }
+
+    function handleComposerKeydown(e) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        handleSendMessage(e);
+      }
+    }
+
+    function handleSendMessage(e) {
+      if (e) e.preventDefault();
+      if (!state.activeRoomId || state.uploading) return;
+      var input = document.getElementById('message-input');
+      var text = input.value.trim();
+      if (!text && !state.pendingAttachment) return;
+
+      hideChatError();
+      var sendBtn = document.getElementById('send-btn');
+      sendBtn.disabled = true;
+
+      var attachment = state.pendingAttachment;
+      gasCall('sendMessage', state.token, state.activeRoomId, text, attachment)
+        .then(function () {
+          input.value = '';
+          clearPendingAttachment();
+          return syncNow(true);
+        })
+        .then(function () {
+          var listEl = document.getElementById('messages-list');
+          listEl.scrollTop = listEl.scrollHeight;
+        })
+        .catch(function (err) {
+          showChatError(err.message);
+        })
+        .finally(function () {
+          sendBtn.disabled = false;
+        });
+    }
+
+    /* ---------------- グループ作成 & メンバー管理 ---------------- */
+    function openGroupModal() {
+      document.getElementById('group-modal-error').classList.add('hidden');
+      document.getElementById('group-name-input').value = '';
+      var listEl = document.getElementById('group-friend-checklist');
+      var friends = state.friendsData.friends || [];
+      if (friends.length === 0) {
+        listEl.innerHTML = '<div style="padding:12px;font-size:12px;color:var(--ink-muted);">先に友達を追加してください</div>';
+      } else {
+        listEl.innerHTML = friends
+          .map(function (f) {
+            return (
+              '<label class="check-row">' +
+                '<span>' + escapeHtml(f.displayName) + ' <span class="mono" style="color:var(--ink-muted);font-size:11px;">@' + escapeHtml(f.handle) + '</span></span>' +
+                '<input type="checkbox" name="group-member" value="' + escapeHtml(f.userId) + '" />' +
+              '</label>'
+            );
+          })
+          .join('');
+      }
+      document.getElementById('group-modal').classList.remove('hidden');
+    }
+
+    function closeGroupModal() {
+      document.getElementById('group-modal').classList.add('hidden');
+    }
+
+    function submitCreateGroup() {
+      var name = document.getElementById('group-name-input').value.trim();
+      var checked = Array.prototype.slice
+        .call(document.querySelectorAll('input[name="group-member"]:checked'))
+        .map(function (el) { return el.value; });
+
+      var errEl = document.getElementById('group-modal-error');
+      errEl.classList.add('hidden');
+
+      gasCall('createGroupRoom', state.token, name, checked)
+        .then(function (res) {
+          closeGroupModal();
+          switchSidebarTab('chats');
+          selectRoom(res.roomId);
+        })
+        .catch(function (err) {
+          errEl.textContent = err.message;
+          errEl.classList.remove('hidden');
+        });
+    }
+
+    function openMembersModal() {
+      var room = state.rooms.filter(function (r) {
+        return r.roomId === state.activeRoomId;
+      })[0];
+      if (!room) return;
+
+      document.getElementById('members-modal-list').innerHTML = room.members
+        .map(function (m) {
+          return (
+            '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border-hairline);">' +
+              '<span>' + escapeHtml(m.displayName) + '</span>' +
+              '<span class="mono" style="font-size:11px;color:var(--ink-muted);">@' + escapeHtml(m.handle) + '</span>' +
+            '</div>'
+          );
+        })
+        .join('');
+
+      var memberSet = {};
+      room.members.forEach(function (m) { memberSet[m.userId] = true; });
+      var invitable = (state.friendsData.friends || []).filter(function (f) {
+        return !memberSet[f.userId];
+      });
+
+      var inviteEl = document.getElementById('members-invite-list');
+      if (invitable.length === 0) {
+        inviteEl.innerHTML = '<div style="padding:10px;font-size:12px;color:var(--ink-muted);">招待できる友達がいません</div>';
+        document.getElementById('members-add-btn').disabled = true;
+      } else {
+        document.getElementById('members-add-btn').disabled = false;
+        inviteEl.innerHTML = invitable
+          .map(function (f) {
+            return (
+              '<label class="check-row">' +
+                '<span>' + escapeHtml(f.displayName) + '</span>' +
+                '<input type="checkbox" name="invite-member" value="' + escapeHtml(f.userId) + '" />' +
+              '</label>'
+            );
+          })
+          .join('');
+      }
+
+      document.getElementById('members-modal').classList.remove('hidden');
+    }
+
+    function closeMembersModal() {
+      document.getElementById('members-modal').classList.add('hidden');
+    }
+
+    function submitAddMembers() {
+      var checked = Array.prototype.slice
+        .call(document.querySelectorAll('input[name="invite-member"]:checked'))
+        .map(function (el) { return el.value; });
+      if (checked.length === 0) return;
+
+      gasCall('addGroupMembers', state.token, state.activeRoomId, checked).then(function () {
+        closeMembersModal();
+        syncNow(false);
+      });
+    }
+
+    function submitLeaveGroup() {
+      gasCall('leaveGroupRoom', state.token, state.activeRoomId).then(function () {
+        closeMembersModal();
+        state.activeRoomId = null;
+        closeMobileChat();
+        syncNow(false);
+      });
+    }
+
+    /* ---------------- プロフィール ---------------- */
+    function openProfileModal() {
+      document.getElementById('profile-display-name').value = state.me ? state.me.displayName : '';
+      document.getElementById('profile-modal').classList.remove('hidden');
+    }
+
+    function closeProfileModal() {
+      document.getElementById('profile-modal').classList.add('hidden');
+    }
+
+    function submitProfileUpdate() {
+      var name = document.getElementById('profile-display-name').value.trim();
+      gasCall('updateProfile', state.token, name).then(function (res) {
+        state.me = res.user;
+        renderMe();
+        closeProfileModal();
+        syncNow(false);
+      });
+    }
+
+    /* ---------------- 起動時セッション復元 ---------------- */
+    (function bootstrap() {
+      try {
+        var saved = sessionStorage.getItem('monochat_gas_token');
+        if (saved) {
+          gasCall('getCurrentSession', saved)
+            .then(function (res) {
+              state.token = saved;
+              state.me = res.user;
+              enterWorkspace();
+            })
+            .catch(function () {
+              sessionStorage.removeItem('monochat_gas_token');
+            });
+        }
+      } catch (_) {}
+    })();
+  </script>
+</body>
+</html>

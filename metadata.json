@@ -1,0 +1,6 @@
+{
+  "name": "MonoChat",
+  "description": "Google Apps Scriptとスプレッドシート向けの白とゴシック体を基調としたミニマルチャットアプリ",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
