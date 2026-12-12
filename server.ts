@@ -8,7 +8,6 @@ const PORT = Number(process.env.PORT) || 3000;
 const STORE_DIR = path.resolve(process.cwd(), 'data');
 const STORE_PATH = path.join(STORE_DIR, 'chat-store.json');
 const UPLOADS_DIR = path.join(STORE_DIR, 'uploads');
-const KANSEIHIN_DIR = path.resolve(process.cwd(), 'kanseihin');
 const CATBOX_API_URL = 'https://catbox.moe/user/api.php';
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12;
@@ -17,9 +16,8 @@ interface StoredUser {
   userId: string;
   handle: string;
   displayName: string;
-  passwordHash: string | null;
-  salt: string | null;
-  isDemo: boolean;
+  passwordHash: string;
+  salt: string;
   createdAt: string;
 }
 
@@ -125,175 +123,14 @@ function toPublicUser(u: StoredUser) {
 }
 
 function createInitialStore(): ChatStore {
-  const t0 = '2026-12-11T08:00:00.000Z';
-  const t1 = '2026-12-11T09:15:00.000Z';
-  const t2 = '2026-12-11T09:18:00.000Z';
-  const t3 = '2026-12-11T10:30:00.000Z';
-  const t4 = '2026-12-11T10:42:00.000Z';
-
-  const users: StoredUser[] = [
-    {
-      userId: 'usr_sakura',
-      handle: 'sakura',
-      displayName: '佐藤 さくら',
-      passwordHash: null,
-      salt: null,
-      isDemo: true,
-      createdAt: t0,
-    },
-    {
-      userId: 'usr_kenji',
-      handle: 'kenji',
-      displayName: '高橋 健司',
-      passwordHash: null,
-      salt: null,
-      isDemo: true,
-      createdAt: t0,
-    },
-    {
-      userId: 'usr_aoi',
-      handle: 'aoi',
-      displayName: '鈴木 葵',
-      passwordHash: null,
-      salt: null,
-      isDemo: true,
-      createdAt: t0,
-    },
-    {
-      userId: 'usr_ren',
-      handle: 'ren',
-      displayName: '中村 蓮',
-      passwordHash: null,
-      salt: null,
-      isDemo: true,
-      createdAt: t0,
-    },
-    {
-      userId: 'usr_yui',
-      handle: 'yui',
-      displayName: '田中 結衣',
-      passwordHash: null,
-      salt: null,
-      isDemo: true,
-      createdAt: t0,
-    },
-  ];
-
-  const friends: StoredFriend[] = [
-    {
-      id: 'fr_1',
-      fromUserId: 'usr_sakura',
-      toUserId: 'usr_kenji',
-      status: 'accepted',
-      createdAt: t0,
-      updatedAt: t0,
-    },
-    {
-      id: 'fr_2',
-      fromUserId: 'usr_sakura',
-      toUserId: 'usr_aoi',
-      status: 'accepted',
-      createdAt: t0,
-      updatedAt: t0,
-    },
-    {
-      id: 'fr_3',
-      fromUserId: 'usr_kenji',
-      toUserId: 'usr_aoi',
-      status: 'accepted',
-      createdAt: t0,
-      updatedAt: t0,
-    },
-    {
-      id: 'fr_4',
-      fromUserId: 'usr_ren',
-      toUserId: 'usr_sakura',
-      status: 'pending',
-      createdAt: t1,
-      updatedAt: t1,
-    },
-  ];
-
-  const rooms: StoredRoom[] = [
-    {
-      roomId: 'dm_sakura_kenji',
-      type: 'dm',
-      name: '',
-      createdBy: 'usr_sakura',
-      createdAt: t0,
-      updatedAt: t2,
-    },
-    {
-      roomId: 'grp_design',
-      type: 'group',
-      name: 'デザイン定例',
-      createdBy: 'usr_sakura',
-      createdAt: t0,
-      updatedAt: t4,
-    },
-  ];
-
-  const roomMembers: StoredRoomMember[] = [
-    { id: 'rm_1', roomId: 'dm_sakura_kenji', userId: 'usr_sakura', role: 'member', lastReadAt: t2, joinedAt: t0 },
-    { id: 'rm_2', roomId: 'dm_sakura_kenji', userId: 'usr_kenji', role: 'member', lastReadAt: t2, joinedAt: t0 },
-    { id: 'rm_3', roomId: 'grp_design', userId: 'usr_sakura', role: 'owner', lastReadAt: t3, joinedAt: t0 },
-    { id: 'rm_4', roomId: 'grp_design', userId: 'usr_kenji', role: 'member', lastReadAt: t4, joinedAt: t0 },
-    { id: 'rm_5', roomId: 'grp_design', userId: 'usr_aoi', role: 'member', lastReadAt: t4, joinedAt: t0 },
-  ];
-
-  const messages: StoredMessage[] = [
-    {
-      messageId: 'msg_1',
-      roomId: 'dm_sakura_kenji',
-      senderId: 'usr_kenji',
-      text: 'スプレッドシート連携のチャット仕様、確認しました。シンプルで見やすいですね。',
-      attachment: null,
-      readBy: [
-        { userId: 'usr_kenji', readAt: t1 },
-        { userId: 'usr_sakura', readAt: t1 },
-      ],
-      createdAt: t1,
-    },
-    {
-      messageId: 'msg_2',
-      roomId: 'dm_sakura_kenji',
-      senderId: 'usr_sakura',
-      text: 'ありがとうございます！ファイル添付はCatbox経由でテストできるようにしてあります。',
-      attachment: null,
-      readBy: [
-        { userId: 'usr_sakura', readAt: t2 },
-        { userId: 'usr_kenji', readAt: t2 },
-      ],
-      createdAt: t2,
-    },
-    {
-      messageId: 'msg_3',
-      roomId: 'grp_design',
-      senderId: 'usr_sakura',
-      text: '本日の定例は15:00から始めましょう。画面構成のフィードバックがあればこちらにお願いします。',
-      attachment: null,
-      readBy: [
-        { userId: 'usr_sakura', readAt: t3 },
-        { userId: 'usr_kenji', readAt: t3 },
-        { userId: 'usr_aoi', readAt: t3 },
-      ],
-      createdAt: t3,
-    },
-    {
-      messageId: 'msg_4',
-      roomId: 'grp_design',
-      senderId: 'usr_aoi',
-      text: '白とゴシック体のバランスが良くて読みやすいです。15:00に参加します！',
-      attachment: null,
-      readBy: [
-        { userId: 'usr_aoi', readAt: t4 },
-        { userId: 'usr_kenji', readAt: t4 },
-      ],
-      createdAt: t4,
-    },
-  ];
-
-  return { users, friends, rooms, roomMembers, messages, sessions: [] };
+  return {
+    users: [],
+    friends: [],
+    rooms: [],
+    roomMembers: [],
+    messages: [],
+    sessions: [],
+  };
 }
 
 function loadStore(): ChatStore {
@@ -443,7 +280,6 @@ async function startServer() {
       displayName: cleanName,
       passwordHash: hashPassword(rawPassword, salt),
       salt,
-      isDemo: false,
       createdAt: nowIso(),
     };
     store.users.push(user);
@@ -462,17 +298,6 @@ async function startServer() {
     }
     if (!verifyPassword(rawPassword, user.salt, user.passwordHash)) {
       res.status(401).json({ error: 'ユーザーIDまたはパスワードが正しくありません。' });
-      return;
-    }
-    const token = issueSession(user.userId);
-    res.json({ token, user: toPublicUser(user) });
-  });
-
-  app.post('/api/auth/demo', (req, res) => {
-    const handle = String(req.body?.handle || '').trim().toLowerCase();
-    const user = store.users.find((u) => u.handle === handle && u.isDemo === true);
-    if (!user) {
-      res.status(404).json({ error: '指定されたデモアカウントが見つかりません。' });
       return;
     }
     const token = issueSession(user.userId);
@@ -1021,18 +846,6 @@ async function startServer() {
       messages: activeMessages,
       friendsData: buildFriendsData(me.userId),
     });
-  });
-
-  /* ---------------- Kanseihin GAS Source Export ---------------- */
-  app.get('/api/kanseihin', (_req, res) => {
-    try {
-      const codeGs = fs.readFileSync(path.join(KANSEIHIN_DIR, 'Code.gs'), 'utf8');
-      const indexHtml = fs.readFileSync(path.join(KANSEIHIN_DIR, 'Index.html'), 'utf8');
-      const readmeMd = fs.readFileSync(path.join(KANSEIHIN_DIR, 'README.md'), 'utf8');
-      res.json({ codeGs, indexHtml, readmeMd });
-    } catch {
-      res.status(404).json({ error: 'kanseihinフォルダ内のファイルが見つかりません。' });
-    }
   });
 
   /* ---------------- Vite / Static Serving ---------------- */

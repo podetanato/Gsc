@@ -1,6 +1,5 @@
 import type {
   AttachmentInfo,
-  KanseihinFiles,
   PublicUser,
   UserSearchResult,
   WorkspacePayload,
@@ -45,13 +44,6 @@ export class ApiClient {
     return this.request<{ token: string; user: PublicUser }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ handle, password }),
-    });
-  }
-
-  async demoLogin(handle: 'sakura' | 'kenji' | 'aoi') {
-    return this.request<{ token: string; user: PublicUser }>('/api/auth/demo', {
-      method: 'POST',
-      body: JSON.stringify({ handle }),
     });
   }
 
@@ -134,10 +126,6 @@ export class ApiClient {
       method: 'POST',
       body: JSON.stringify({ roomId, text, attachment }),
     });
-  }
-
-  async fetchKanseihinFiles() {
-    return this.request<KanseihinFiles>('/api/kanseihin');
   }
 }
 

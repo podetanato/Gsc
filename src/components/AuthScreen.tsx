@@ -1,20 +1,12 @@
 import React, { useState } from 'react';
-import { Code2 } from 'lucide-react';
 import { validateDisplayName, validateHandle, validatePassword } from '../utils/chatLogic';
 
 interface AuthScreenProps {
   onLogin: (handle: string, password: string) => Promise<void>;
   onRegister: (handle: string, displayName: string, password: string) => Promise<void>;
-  onDemoLogin: (handle: 'sakura' | 'kenji' | 'aoi') => Promise<void>;
-  onOpenGasModal: () => void;
 }
 
-export const AuthScreen: React.FC<AuthScreenProps> = ({
-  onLogin,
-  onRegister,
-  onDemoLogin,
-  onOpenGasModal,
-}) => {
+export const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin, onRegister }) => {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [handle, setHandle] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -58,36 +50,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     }
   };
 
-  const handleDemo = async (demoHandle: 'sakura' | 'kenji' | 'aoi') => {
-    setError(null);
-    setSubmitting(true);
-    try {
-      await onDemoLogin(demoHandle);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'デモログインに失敗しました。');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
     <div className="min-h-screen bg-white flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-[400px] border border-zinc-200 rounded-xl p-8 bg-white">
-        <div className="flex items-start justify-between gap-4 mb-6">
-          <div>
-            <h1 className="text-[22px] font-bold tracking-tight text-zinc-950">MonoChat</h1>
-            <p className="text-[13px] text-zinc-500 mt-1">
-              白とゴシック体のミニマルチャット
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onOpenGasModal}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors whitespace-nowrap shrink-0"
-          >
-            <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>GASコード</span>
-          </button>
+        <div className="mb-6">
+          <h1 className="text-[22px] font-bold tracking-tight text-zinc-950">MonoChat</h1>
+          <p className="text-[13px] text-zinc-500 mt-1">
+            白とゴシック体のミニマルチャット
+          </p>
         </div>
 
         <div
@@ -199,43 +169,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             {submitting ? '処理中...' : mode === 'login' ? 'ログイン' : 'アカウントを作成'}
           </button>
         </form>
-
-        <div className="mt-6 pt-5 border-t border-zinc-200">
-          <div className="text-xs font-medium text-zinc-500 mb-2.5">
-            すぐ試せるデモアカウント
-          </div>
-          <div className="grid grid-cols-1 gap-2">
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={() => handleDemo('sakura')}
-              className="w-full flex items-center justify-between px-3 py-2 text-left text-xs border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors"
-            >
-              <span className="font-semibold text-zinc-900">佐藤 さくら でログイン</span>
-              <span className="font-mono text-zinc-500">@sakura</span>
-            </button>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => handleDemo('kenji')}
-                className="flex items-center justify-between px-3 py-2 text-left text-xs border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors"
-              >
-                <span className="font-medium text-zinc-900">高橋 健司</span>
-                <span className="font-mono text-zinc-500">@kenji</span>
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => handleDemo('aoi')}
-                className="flex items-center justify-between px-3 py-2 text-left text-xs border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors"
-              >
-                <span className="font-medium text-zinc-900">鈴木 葵</span>
-                <span className="font-mono text-zinc-500">@aoi</span>
-              </button>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );

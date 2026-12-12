@@ -4,7 +4,6 @@ import { AuthScreen } from './components/AuthScreen';
 import { ChatThread } from './components/ChatThread';
 import {
   CreateGroupModal,
-  GasExportModal,
   GroupMembersModal,
   ImageLightbox,
   ProfileModal,
@@ -15,7 +14,6 @@ import type {
   AttachmentInfo,
   ChatMessage,
   FriendsData,
-  KanseihinFiles,
   PublicUser,
   RoomSummary,
   UserSearchResult,
@@ -50,8 +48,6 @@ export default function App() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [readByMessage, setReadByMessage] = useState<ChatMessage | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
-  const [gasModalOpen, setGasModalOpen] = useState(false);
-  const [kanseihinFiles, setKanseihinFiles] = useState<KanseihinFiles | null>(null);
 
   const activeRoomRef = useRef<string | null>(null);
   activeRoomRef.current = activeRoomId;
@@ -79,20 +75,6 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('autostart') === '1' && !me) {
-      apiClient
-        .demoLogin('sakura')
-        .then((res) => {
-          apiClient.setToken(res.token);
-          setMe(res.user);
-          return syncWorkspace(null, false);
-        })
-        .catch(() => {});
-    }
-  }, [me, syncWorkspace]);
-
-  useEffect(() => {
     if (!me) return;
     const timer = window.setInterval(() => {
       void syncWorkspace(activeRoomRef.current, true);
@@ -107,18 +89,6 @@ export default function App() {
     }, 200);
     return () => window.clearTimeout(timer);
   }, [me, sidebarTab, userQuery, refreshSearch]);
-
-  const handleOpenGasModal = async () => {
-    setGasModalOpen(true);
-    if (!kanseihinFiles) {
-      try {
-        const files = await apiClient.fetchKanseihinFiles();
-        setKanseihinFiles(files);
-      } catch {
-        // Ignore if unavailable
-      }
-    }
-  };
 
   const enterAfterAuth = async (token: string, user: PublicUser) => {
     apiClient.setToken(token);
@@ -136,11 +106,6 @@ export default function App() {
 
   const handleRegister = async (handle: string, displayName: string, password: string) => {
     const res = await apiClient.register(handle, displayName, password);
-    await enterAfterAuth(res.token, res.user);
-  };
-
-  const handleDemoLogin = async (handle: 'sakura' | 'kenji' | 'aoi') => {
-    const res = await apiClient.demoLogin(handle);
     await enterAfterAuth(res.token, res.user);
   };
 
@@ -215,12 +180,7 @@ export default function App() {
   return (
     <>
       {!me ? (
-        <AuthScreen
-          onLogin={handleLogin}
-          onRegister={handleRegister}
-          onDemoLogin={handleDemoLogin}
-          onOpenGasModal={handleOpenGasModal}
-        />
+        <AuthScreen onLogin={handleLogin} onRegister={handleRegister} />
       ) : (
         <div className="h-screen w-screen overflow-hidden bg-white grid grid-cols-1 md:grid-cols-[310px_1fr]">
           <div className={`${mobileChatOpen ? 'hidden md:block' : 'block'} h-full min-h-0`}>
@@ -240,7 +200,6 @@ export default function App() {
               onStartDm={handleStartDm}
               onOpenCreateGroup={() => setCreateGroupOpen(true)}
               onOpenProfile={() => setProfileOpen(true)}
-              onOpenGasModal={handleOpenGasModal}
               onLogout={handleLogout}
             />
           </div>
@@ -290,11 +249,6 @@ export default function App() {
 
       <ReadByModal message={readByMessage} onClose={() => setReadByMessage(null)} />
       <ImageLightbox url={lightboxUrl} onClose={() => setLightboxUrl(null)} />
-      <GasExportModal
-        open={gasModalOpen}
-        files={kanseihinFiles}
-        onClose={() => setGasModalOpen(false)}
-      />
     </>
   );
 }

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Code2, LogOut, MessageSquarePlus, Settings, Users } from 'lucide-react';
+import { LogOut, MessageSquarePlus, Settings, Users } from 'lucide-react';
 import type { FriendsData, PublicUser, RoomSummary, UserSearchResult } from '../types/chat';
 import { countTotalUnread, filterAndSortRooms, formatTimeJa } from '../utils/chatLogic';
 
@@ -19,7 +19,6 @@ interface SidebarProps {
   onStartDm: (friendUserId: string) => Promise<void>;
   onOpenCreateGroup: () => void;
   onOpenProfile: () => void;
-  onOpenGasModal: () => void;
   onLogout: () => void;
 }
 
@@ -39,7 +38,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onStartDm,
   onOpenCreateGroup,
   onOpenProfile,
-  onOpenGasModal,
   onLogout,
 }) => {
   const [roomQuery, setRoomQuery] = useState('');
@@ -375,15 +373,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="text-[11px] font-mono text-zinc-500 truncate">@{me.handle}</div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenGasModal}
-            aria-label="GAS完成品コードを見る"
-            title="GAS完成品コード (kanseihin)"
-            className="p-2 text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100 rounded-lg transition-colors"
-          >
-            <Code2 className="w-4 h-4" aria-hidden="true" />
-          </button>
           <button
             type="button"
             onClick={onOpenProfile}

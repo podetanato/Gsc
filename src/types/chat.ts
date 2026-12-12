@@ -75,9 +75,3 @@ export interface WorkspacePayload {
   messages: ChatMessage[];
   friendsData: FriendsData;
 }
-
-export interface KanseihinFiles {
-  codeGs: string;
-  indexHtml: string;
-  readmeMd: string;
-}
